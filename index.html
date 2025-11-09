@@ -1,0 +1,706 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Guia Explorador LGPD para TI</title>
+    <link rel="shortcut icon" href="favicon1.png" type="image/x-icon">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        .chart-container {
+            position: relative;
+            width: 100%;
+            max-width: 600px;
+            margin-left: auto;
+            margin-right: auto;
+            height: 300px; 
+            max-height: 300px;
+        }
+
+        /* Removido @apply e substituído por CSS puro para garantir o hover */
+        .nav-link, .nav-link-active {
+            padding: 0.5rem 1rem; /* px-4 py-2 */
+            border-radius: 0.375rem; /* rounded-md */
+            font-size: 0.875rem; /* text-sm */
+            font-weight: 500; /* font-medium */
+            transition-property: all;
+            transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+            transition-duration: 200ms;
+            cursor: pointer;
+            transform: translateZ(0); /* Força a aceleração de hardware para transição suave */
+        }
+
+        .nav-link {
+            color: rgb(55 65 81); /* text-gray-700 */
+            background-color: rgb(255 255 255); /* bg-white */
+            box-shadow: 0 1px 2px 0 rgb(0 0 0 / 0.05); /* shadow-sm */
+        }
+
+        .nav-link:hover {
+            color: rgb(255 255 255); /* hover:text-white */
+            background-color: rgb(37 99 235); /* hover:bg-blue-600 */
+            box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1); /* hover:shadow-md */
+            transform: translateY(-0.125rem); /* hover:-translate-y-0.5 */
+        }
+        
+        .nav-link-active {
+            color: rgb(255 255 255); /* text-white */
+            background-color: rgb(37 99 235); /* bg-blue-600 */
+            box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1); /* shadow-md */
+        }
+
+        .nav-link-active:hover {
+             background-color: rgb(29 78 216); /* hover:bg-blue-700 */
+        }
+
+        .content-card {
+            @apply bg-white shadow-lg rounded-xl p-6 md:p-8;
+        }
+        .accordion-button {
+            @apply w-full flex justify-between items-center text-left text-lg font-semibold text-gray-800 p-4 bg-gray-100 rounded-lg hover:bg-gray-200 focus:outline-none focus:ring-2 focus:ring-blue-500 transition-colors;
+        }
+        .accordion-content {
+            @apply p-4 bg-white border border-t-0 border-gray-200 rounded-b-lg;
+        }
+        .quiz-option {
+            @apply block w-full text-left p-4 border border-gray-300 rounded-lg hover:bg-gray-100 transition-colors;
+        }
+        .quiz-option.selected {
+            @apply bg-blue-100 border-blue-500 ring-2 ring-blue-500;
+        }
+        .quiz-option.correct {
+            @apply bg-green-100 border-green-500;
+        }
+        .quiz-option.incorrect {
+            @apply bg-red-100 border-red-500;
+        }
+    </style>
+    <!-- Chosen Palette: Calm Blue & Neutral -->
+    <!-- Application Structure Plan: A tab-based SPA. A persistent navigation bar switches the content displayed in a single main container div. This structure is superior to a linear scroll as it allows users to directly access specific themes (Conceitos, Agentes, Regras, Quiz). This design synthesizes the report (e.g., merging Módulo 1 and Módulo 8 into 'Conceitos-Chave') and transforms static content into an interactive experience (Módulo 7 becoming a 'Quiz Interativo'). This non-linear structure optimizes for self-paced learning and quick reference, ideal for exam preparation. -->
+    <!-- Visualization & Content Choices: Report Info -> Text-heavy, conceptual study guide (LGPD Apostila). Goal -> Make definitions explorable, roles comparable, rules understandable, and test knowledge. Method 1: Interactive Accordions (for Conceitos, Princípios, Bases, Direitos) with a JS-powered search bar to filter the large list of definitions. Method 2: HTML/Tailwind 3-column grid layout (for Agentes de Tratamento) to visually compare roles side-by-side. Method 3: Interactive Quiz (for Testes Simulados) with JS logic for question progression, answer checking, immediate feedback, and scoring. Method 4: Chart.js Donut Chart (for Quiz Score) to visually represent the user's performance (Corretas vs. Incorretas), the only quantitative data, which we generate. Justification -> These choices convert a static document into an active learning tool, prioritizing engagement and knowledge retention for an IT audience. NO SVG/Mermaid used. -->
+    <!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+</head>
+<body class="bg-gray-100 text-gray-800">
+
+    <div class="container mx-auto p-4 md:p-8 max-w-7xl">
+
+        <header class="mb-8">
+            <h1 class="text-4xl font-bold text-center text-blue-800">Guia Interativo da LGPD para TI</h1>
+            <p class="text-center text-lg text-gray-600 mt-2">Seu guia de informações acerca da LGPD</p>
+        </header>
+
+        <nav class="flex flex-wrap justify-center gap-3 md:gap-4 mb-8" id="main-nav">
+            <a href="#visao-geral" data-target="visao-geral" class="nav-link nav-link-active">Visão Geral</a>
+            <a href="#conceitos-chave" data-target="conceitos-chave" class="nav-link">Conceitos-Chave</a>
+            <a href="#os-agentes" data-target="os-agentes" class="nav-link">Os Agentes</a>
+            <a href="#regras-de-tratamento" data-target="regras-de-tratamento" class="nav-link">Regras de Tratamento</a>
+            <a href="#direitos-do-titular" data-target="direitos-do-titular" class="nav-link">Direitos do Titular</a>
+            <a href="#seguranca-ti" data-target="seguranca-ti" class="nav-link">Segurança & TI</a>
+            <a href="#anpd-sancoes" data-target="anpd-sancoes" class="nav-link">ANPD & Sanções</a>
+            <a href="#quiz" data-target="quiz" class="nav-link">Teste seu Conhecimento</a>
+        </nav>
+
+        <main id="content-area">
+        </main>
+
+        <footer class="mt-12 pt-8 border-t border-gray-300">
+            <h3 class="text-xl font-semibold text-gray-700 mb-4">Bibliografia e Referenciais</h3>
+            <ul class="list-disc list-inside text-gray-600 space-y-2">
+                <li>BRASIL. <strong>Lei nº 13.709, de 14 de agosto de 2018</strong>. Lei Geral de Proteção de Dados Pessoais (LGPD).</li>
+                <li>BRASIL. <strong>Lei nº 13.853, de 8 de julho de 2019</strong>. Altera a LGPD e cria a ANPD.</li>
+                <li>Autoridade Nacional de Proteção de Dados (ANPD). Guias Orientativos e Resoluções.</li>
+                <li>MALDONADO, Viviane Nóbrega; BLUM, Renato Ópice. <strong>LGPD: Lei Geral de Proteção de Dados Comentada</strong>.</li>
+                <li>BIONI, Bruno. <strong>Proteção de Dados Pessoais: A Função e os Limites do Consentimento</strong>.</li>
+            </ul>
+        </footer>
+
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const contentArea = document.getElementById('content-area');
+            const navLinks = document.querySelectorAll('#main-nav a');
+            let quizChart = null;
+            let currentQuizData = {};
+
+            const sections = {
+                'visao-geral': `
+                    <div class="content-card space-y-4">
+                        <h2 class="text-3xl font-bold text-blue-700 mb-4">O que é a LGPD e por que ela é crucial para a TI?</h2>
+                        <p class="text-lg">A Lei nº 13.709/2018, conhecida como Lei Geral de Proteção de Dados Pessoais (LGPD), é o marco legal brasileiro que regula o tratamento de dados pessoais de indivíduos (chamados de "titulares") por parte de organizações públicas e privadas.</p>
+                        <p class="text-lg">Para um Analista de TI, a LGPD não é apenas um "assunto do jurídico". Ela é uma diretriz fundamental que impacta diretamente a arquitetura de sistemas, o desenvolvimento de software (Privacy by Design), a gestão de bancos de dados, a política de segurança da informação e a resposta a incidentes.</p>
+                        <div class="p-4 bg-blue-50 border-l-4 border-blue-500 rounded-r-lg">
+                            <h4 class="font-semibold text-blue-800">Objetivo da Lei</h4>
+                            <p class="text-blue-700">Proteger os direitos fundamentais de liberdade e de privacidade e o livre desenvolvimento da personalidade da pessoa natural.</p>
+                        </div>
+                        <h3 class="text-2xl font-semibold text-gray-800 pt-4">Onde a LGPD NÃO se aplica?</h3>
+                        <ul class="list-disc list-inside space-y-2 pl-4">
+                            <li>Tratamento para fins exclusivamente particulares e não econômicos.</li>
+                            <li>Fins jornalísticos, artísticos ou acadêmicos (com regras próprias).</li>
+                            <li>Fins de segurança pública, defesa nacional ou investigação penal.</li>
+                        </ul>
+                    </div>
+                `,
+                'conceitos-chave': `
+                    <div class="content-card space-y-6">
+                        <h2 class="text-3xl font-bold text-blue-700 mb-4">Conceitos-Chave da LGPD</h2>
+                        <p class="text-lg mb-6">Estes são os termos fundamentais que você deve dominar. Use a barra de busca para filtrar os conceitos rapidamente.</p>
+                        <input type="text" id="search-bar" placeholder="Buscar conceito... (Ex: 'Dado Sensível')" class="w-full p-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        <div id="accordion-container" class="space-y-2">
+                            ${createAccordionItem('Dado Pessoal', 'Qualquer informação que identifique ou *possa identificar* uma pessoa natural (Ex: nome, CPF, IP, geolocalização, cookie ID).')}
+                            ${createAccordionItem('Dado Pessoal Sensível', 'Dados que podem gerar discriminação. Exigem proteção extra. (Ex: origem racial, convicção religiosa, dado de saúde, biometria).')}
+                            ${createAccordionItem('Dado Anonimizado', 'Dado que pertencia a um titular, mas que passou por processos (irreversíveis ou muito difíceis de reverter) que o desassociaram do indivíduo. A LGPD *não se aplica* a ele.')}
+                            ${createAccordionItem('Titular', 'A pessoa natural (física) a quem os dados se referem. (O usuário, o cliente, o cidadão).')}
+                            ${createAccordionItem('Tratamento', 'Qualquer operação feita com o dado. (Ex: Coletar, armazenar, processar, consultar, compartilhar, excluir).')}
+                            ${createAccordionItem('Controlador (Controller)', 'A entidade (Ex: o Governo) que toma as decisões sobre *por que* e *como* os dados serão tratados.')}
+                            ${createAccordionItem('Operador (Processor)', 'A entidade (Ex: um fornecedor de SaaS) que *processa* os dados em nome e sob as ordens do Controlador.')}
+                            ${createAccordionItem('Encarregado (DPO)', 'O "Data Protection Officer". Pessoa indicada para ser o ponto focal da organização, comunicando-se com titulares e com a ANPD.')}
+                            ${createAccordionItem('Consentimento', 'A manifestação livre, informada e inequívoca pela qual o titular concorda com o tratamento de seus dados para uma *finalidade determinada*.')}
+                            ${createAccordionItem('Anonimização', 'O processo de "quebrar" a ligação entre o dado e o titular.')}
+                            ${createAccordionItem('Pseudonimização', 'O processo de "mascarar" a ligação (Ex: `Joao.Silva` -> `User_12345`). O dado continua sendo pessoal, pois pode ser revertido.')}
+                            ${createAccordionItem('Accountability (Responsabilização)', 'Princípio que exige que o agente de tratamento seja capaz de *comprovar* que está cumprindo todas as regras da LGPD.')}
+                            ${createAccordionItem('Data Mapping (Mapeamento de Dados)', 'O processo de identificar *todos* os dados pessoais que uma organização coleta, onde são armazenados, por que são usados e com quem são compartilhados.')}
+                            ${createAccordionItem('Privacy by Design', 'Metodologia onde a privacidade é um requisito pensado desde o início do projeto, e não uma adaptação.')}
+                            ${createAccordionItem('Privacy by Default', 'Configuração padrão de um sistema que deve ser a mais restritiva à privacidade do usuário.')}
+                            ${createAccordionItem('Relatório de Impacto (RIPD)', 'Documento de análise de risco exigido pela ANPD para tratamentos de dados que possam gerar alto risco.')}
+                        </div>
+                    </div>
+                `,
+                'os-agentes': `
+                    <div class="content-card">
+                        <h2 class="text-3xl font-bold text-blue-700 mb-6">Os Agentes de Tratamento</h2>
+                        <p class="text-lg mb-8">A LGPD define claramente quem é quem no fluxo de dados. Para a TI, é vital saber quem toma as decisões (Controlador) e quem executa (Operador).</p>
+                        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                            <div class="p-6 bg-blue-50 rounded-lg border border-blue-200 shadow-md">
+                                <h3 class="text-2xl font-bold text-blue-800 mb-3">1. Controlador</h3>
+                                <p class="font-semibold text-lg mb-2">(Quem Manda)</p>
+                                <p class="mb-4">A pessoa (física ou jurídica) que toma as <strong>decisões</strong> sobre o tratamento de dados.</p>
+                                <p class="text-sm"><strong>Exemplo:</strong> O Governo do Estado de Pernambuco.</p>
+                                <p class="text-sm mt-2"><strong>Responsabilidade:</strong> É o principal responsável pelos dados e deve provar que cumpriu a lei.</p>
+                            </div>
+                            <div class="p-6 bg-green-50 rounded-lg border border-green-200 shadow-md">
+                                <h3 class="text-2xl font-bold text-green-800 mb-3">2. Operador</h3>
+                                <p class="font-semibold text-lg mb-2">(Quem Executa)</p>
+                                <p class="mb-4">A pessoa que realiza o tratamento de dados <strong>em nome</strong> do controlador. Apenas segue ordens.</p>
+                                <p class="text-sm"><strong>Exemplo:</strong> Uma empresa de cloud computing (AWS, Azure) contratada para *apenas armazenar* os dados.</p>
+                                <p class="text-sm mt-2"><strong>Responsabilidade:</strong> Responde se descumprir as ordens ou falhar na segurança.</p>
+                            </div>
+                            <div class="p-6 bg-yellow-50 rounded-lg border border-yellow-300 shadow-md">
+                                <h3 class="text-2xl font-bold text-yellow-800 mb-3">3. Encarregado (DPO)</h3>
+                                <p class="font-semibold text-lg mb-2">(O Ponto Focal)</p>
+                                <p class="mb-4">A pessoa (interna ou externa) que atua como o <strong>canal de comunicação</strong> entre o Controlador, os Titulares e a ANPD.</p>
+                                <p class="text-sm"><strong>Exemplo:</strong> Um servidor ou consultor designado.</p>
+                                <p class="text-sm mt-2"><strong>Responsabilidade:</strong> Orientar, fiscalizar e receber reclamações.</p>
+                            </div>
+                        </div>
+                    </div>
+                `,
+                'regras-de-tratamento': `
+                    <div class="content-card">
+                        <h2 class="text-3xl font-bold text-blue-700 mb-6">Princípios e Bases Legais</h2>
+                        <p class="text-lg mb-8">Todo tratamento de dados deve obedecer aos 10 princípios (Art. 6º) e se enquadrar em pelo menos uma das 10 bases legais (Art. 7º). Explore-os abaixo.</p>
+                        
+                        <div id="sub-tabs" class="mb-6">
+                            <button data-tab="principios" class="sub-tab-button nav-link nav-link-active">Os 10 Princípios</button>
+                            <button data-tab="bases-legais" class="sub-tab-button nav-link">As 10 Bases Legais</button>
+                            <button data-tab="dados-sensiveis" class="sub-tab-button nav-link">Dados Sensíveis</button>
+                        </div>
+
+                        <div id="sub-content">
+                            <!-- Conteúdo será injetado por JS -->
+                        </div>
+                    </div>
+                `,
+                'direitos-do-titular': `
+                    <div class="content-card">
+                        <h2 class="text-3xl font-bold text-blue-700 mb-6">Direitos do Titular (Art. 18)</h2>
+                        <p class="text-lg mb-8">O Analista de TI é quem viabiliza tecnicamente o atendimento a esses direitos. O titular pode solicitar a qualquer momento:</p>
+                        <div class="space-y-2">
+                            ${createAccordionItem('Confirmação', 'Saber se a entidade trata dados dele.')}
+                            ${createAccordionItem('Acesso', 'Receber uma cópia dos dados que a entidade tem sobre ele.')}
+                            ${createAccordionItem('Correção', 'Atualizar dados incompletos ou errados.')}
+                            ${createAccordionItem('Anonimização, Bloqueio ou Eliminação', 'De dados desnecessários, excessivos ou tratados em desconformidade com a LGPD.')}
+                            ${createAccordionItem('Portabilidade', 'Pedir que seus dados sejam enviados a outro fornecedor (Ex: trocar de banco).')}
+                            ${createAccordionItem('Eliminação (Esquecimento)', 'Pedir a exclusão dos dados (especialmente se foram coletados com consentimento).')}
+                            ${createAccordionItem('Informação sobre Compartilhamento', 'Saber com quem a entidade compartilhou seus dados.')}
+                            ${createAccordionItem('Revogação do Consentimento', 'Desautorizar o tratamento a qualquer momento. (Art. 8º)')}
+                        </div>
+                    </div>
+                `,
+                'seguranca-ti': `
+                    <div class="content-card space-y-6">
+                        <h2 class="text-3xl font-bold text-blue-700 mb-4">Segurança & Resposta a Incidentes (O Núcleo da TI)</h2>
+                        <p class="text-lg">A lei não dita a tecnologia, mas exige "medidas de segurança, técnicas e administrativas". Aqui estão os conceitos que a TI deve dominar.</p>
+                        
+                        <div class="p-6 bg-white shadow-lg rounded-xl border border-gray-200">
+                            <h3 class="text-2xl font-semibold text-gray-800 mb-3">Privacy by Design vs. Privacy by Default</h3>
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                <div class="p-4 bg-gray-50 rounded-lg">
+                                    <h4 class="font-bold text-lg">Privacy by Design (Desde a Concepção)</h4>
+                                    <p>A TI deve pensar em privacidade *antes* de escrever a primeira linha de código. (Ex: O sistema foi projetado para minimizar dados? Ele permite a exclusão?)</p>
+                                </div>
+                                <div class="p-4 bg-gray-50 rounded-lg">
+                                    <h4 class="font-bold text-lg">Privacy by Default (Por Padrão)</h4>
+                                    <p>O sistema deve vir configurado com a máxima privacidade por padrão. (Ex: A opção "compartilhar meus dados" deve vir *desmarcada*).</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="p-6 bg-white shadow-lg rounded-xl border border-gray-200">
+                            <h3 class="text-2xl font-semibold text-gray-800 mb-3">Relatório de Impacto (RIPD) (Art. 38)</h3>
+                            <p>Para tratamentos de alto risco (Ex: biometria em larga escala, dados sensíveis), a ANPD pode exigir um <strong>Relatório de Impacto à Proteção de Dados Pessoais (RIPD)</strong>. É um documento que descreve os processos de tratamento e as medidas de mitigação de risco. A TI é fundamental para elaborar este relatório.</p>
+                        </div>
+                        
+                        <div class="p-6 bg-red-50 border-l-4 border-red-500 rounded-r-lg shadow-lg">
+                            <h3 class="text-2xl font-semibold text-red-800 mb-3">Incidente de Segurança (Art. 48)</h3>
+                            <p class="text-red-700">Se ocorrer um incidente (Ex: vazamento, ransomware) que possa causar <strong>risco ou dano relevante</strong> aos titulares, o Controlador <strong>DEVE</strong> comunicar:</p>
+                            <ul class="list-disc list-inside pl-4 mt-2 font-medium">
+                                <li>1. À ANPD</li>
+                                <li>2. Aos Titulares afetados</li>
+                            </ul>
+                            <p class="text-red-700 mt-2">A comunicação deve ser feita em "prazo razoável" e detalhar o incidente e as medidas tomadas.</p>
+                        </div>
+                    </div>
+                `,
+                'anpd-sancoes': `
+                    <div class="content-card space-y-6">
+                        <h2 class="text-3xl font-bold text-blue-700 mb-4">A ANPD e as Sanções</h2>
+                        <div class="p-6 bg-blue-50 border-l-4 border-blue-500 rounded-r-lg">
+                            <h3 class="text-2xl font-semibold text-blue-800 mb-3">A Mudança da Lei 13.853/2019</h3>
+                            <p class="text-lg">A LGPD original (13.709/2018) teve vetos na parte que criava a Autoridade Nacional. A <strong>Lei 13.853/2019</strong> foi a que efetivamente <strong>criou a Autoridade Nacional de Proteção de Dados (ANPD)</strong>.</p>
+                            <p class="mt-2 text-lg">Esta lei deu vida ao órgão fiscalizador. Sem a ANPD, a LGPD seria uma lei "morta".</e>
+                        </div>
+                        
+                        <h3 class="text-2xl font-semibold text-gray-800 pt-4">Sanções Aplicáveis pela ANPD (Art. 52)</h3>
+                        <p class="text-lg">Se um agente descumprir a lei, a ANPD pode aplicar sanções graves, que vão desde:</p>
+                        <ul class="space-y-3 pt-2">
+                            <li class="flex items-center p-3 bg-gray-50 rounded-lg">
+                                <span class="text-2xl mr-4">⚠️</span>
+                                <span class="text-lg"><strong>Advertência</strong> (com prazo para correção)</span>
+                            </li>
+                            <li class="flex items-center p-3 bg-gray-50 rounded-lg">
+                                <span class="text-2xl mr-4">💰</span>
+                                <span class="text-lg"><strong>Multa simples:</strong> Até 2% do faturamento (limitada a R$ 50 milhões *por infração*)</span>
+                            </li>
+                            <li class="flex items-center p-3 bg-gray-50 rounded-lg">
+                                <span class="text-2xl mr-4">📰</span>
+                                <span class="text-lg"><strong>Publicização da infração</strong> (dano à reputação)</span>
+                            </li>
+                            <li class="flex items-center p-3 bg-red-100 rounded-lg">
+                                <span class="text-2xl mr-4">🚫</span>
+                                <span class="text-lg"><strong>Bloqueio</strong> dos dados pessoais daquela atividade</span>
+                            </li>
+                            <li class="flex items-center p-3 bg-red-100 rounded-lg">
+                                <span class="text-2xl mr-4">🗑️</span>
+                                <span class="text-lg"><strong>Eliminação</strong> dos dados pessoais a que se refere a infração</span>
+                            </li>
+                        </ul>
+                        <p class="text-md text-gray-600 mt-4">Para órgãos públicos, as multas financeiras são tratadas de forma diferente, mas as sanções de bloqueio, eliminação e publicização são extremamente graves.</p>
+                    </div>
+                `,
+                'quiz': `
+                    <div class="content-card" id="quiz-container">
+                        <h2 class="text-3xl font-bold text-blue-700 mb-6">Teste seu Conhecimento</h2>
+                        <p class="text-lg mb-8">Verifique seu aprendizado com estas questões simuladas no estilo do concurso.</p>
+                        
+                        <div id="quiz-area">
+                            <!-- Perguntas do quiz serão injetadas aqui -->
+                        </div>
+
+                        <div id="quiz-score-area" class="hidden text-center">
+                            <h3 class="text-2xl font-semibold mb-4">Quiz Concluído!</h3>
+                            <p class="text-lg mb-6">Sua pontuação: <strong id="score-text"></strong></p>
+                            <div class="chart-container">
+                                <canvas id="scoreChart"></canvas>
+                            </div>
+                            <button id="restart-quiz-button" class="mt-8 bg-blue-600 text-white font-bold py-2 px-6 rounded-lg hover:bg-blue-700 transition-colors">
+                                Tentar Novamente
+                            </button>
+                        </div>
+                    </div>
+                `
+            };
+
+            const subSections = {
+                'principios': `
+                    <div id="principios-content" class="space-y-2">
+                        <h3 class="text-2xl font-semibold text-gray-800 mb-4">Os 10 Princípios (Art. 6º)</h3>
+                        ${createAccordionItem('1. Finalidade', 'Tratar os dados apenas para propósitos legítimos, específicos e informados ao titular.')}
+                        ${createAccordionItem('2. Adequação', 'O tratamento deve ser compatível com a finalidade informada.')}
+                        ${createAccordionItem('3. Necessidade (Minimização)', 'Usar *apenas* os dados estritamente necessários para atingir a finalidade.')}
+                        ${createAccordionItem('4. Livre Acesso', 'O titular tem o direito de consultar de forma fácil e gratuita como seus dados são tratados.')}
+                        ${createAccordionItem('5. Qualidade dos Dados', 'Os dados devem ser exatos, claros e atualizados.')}
+                        ${createAccordionItem('6. Transparência', 'O titular deve receber informações claras e acessíveis sobre o tratamento.')}
+                        ${createAccordionItem('7. Segurança', 'Utilizar medidas técnicas e administrativas para proteger os dados.')}
+                        ${createAccordionItem('8. Prevenção', 'Adotar medidas para *evitar* danos aos titulares (Ex: vazamentos).')}
+                        ${createAccordionItem('9. Não Discriminação', 'O tratamento não pode ser usado para fins discriminatórios.')}
+                        ${createAccordionItem('10. Responsabilização (Accountability)', 'O agente deve ser capaz de *provar* que está cumprindo a lei.')}
+                    </div>
+                `,
+                'bases-legais': `
+                    <div id="bases-legais-content" class="space-y-2">
+                        <h3 class="text-2xl font-semibold text-gray-800 mb-4">As 10 Bases Legais (Art. 7º)</h3>
+                        ${createAccordionItem('1. Consentimento', 'O titular autoriza (deve ser específico e destacado).')}
+                        ${createAccordionItem('2. Obrigação Legal ou Regulatória', 'Ex: Guardar logs de acesso por 6 meses (Marco Civil da Internet).')}
+                        ${createAccordionItem('3. Execução de Políticas Públicas', 'Base principal para o Governo.')}
+                        ${createAccordionItem('4. Estudos por Órgãos de Pesquisa', 'Geralmente anonimizados.')}
+                        ${createAccordionItem('5. Execução de Contrato', 'Ex: Coletar o endereço para entregar um serviço.')}
+                        ${createAccordionItem('6. Exercício Regular de Direitos', 'Ex: Usar dados em um processo judicial.')}
+                        ${createAccordionItem('7. Proteção da Vida', 'Ex: Usar dados de saúde em uma emergência médica.')}
+                        ${createAccordionItem('8. Tutela da Saúde', 'Exclusivo para profissionais de saúde/órgãos.')}
+                        ${createAccordionItem('9. Legítimo Interesse', 'Base flexível, usada quando o tratamento beneficia o controlador/sociedade sem ferir os direitos do titular.')}
+                        ${createAccordionItem('10. Proteção ao Crédito', 'Ex: Serasa/SPC.')}
+                    </div>
+                `,
+                'dados-sensiveis': `
+                    <div id="dados-sensiveis-content">
+                        <h3 class="text-2xl font-semibold text-gray-800 mb-4">Tratamento de Dados Sensíveis (Art. 11)</h3>
+                        <p class="text-lg mb-4">Dados sensíveis (saúde, biometria) têm regras mais rígidas. Só podem ser tratados, principalmente, com:</p>
+                        <ul class="list-disc list-inside space-y-2 pl-4">
+                            <li>Consentimento <strong>específico e destacado</strong> do titular;</li>
+                            <li>Obrigação legal;</li>
+                            <li>Execução de políticas públicas;</li>
+                            <li>Proteção da vida ou incolumidade física;</li>
+                            <li>Tutela da saúde;</li>
+                            <li>Exercício regular de direitos.</li>
+                        </ul>
+                    </div>
+                `
+            };
+
+            const quizData = [
+                {
+                    question: 'Um sistema armazena o "tipo sanguíneo" e a "filiação a sindicato" dos servidores. De acordo com a LGPD, esses dados são classificados como:',
+                    options: [
+                        'Dados pessoais de acesso público',
+                        'Dados pessoais sensíveis',
+                        'Dados anonimizados',
+                        'Dados cadastrais simples'
+                    ],
+                    answer: 1,
+                    explanation: 'Correto! Origem racial, convicção religiosa, filiação a sindicato e dados de saúde são exemplos clássicos de dados sensíveis (Art. 5º, II).'
+                },
+                {
+                    question: 'Uma empresa de software foi contratada pela Secretaria de Saúde para processar dados de pacientes, seguindo estritamente as ordens da Secretaria. Nesse cenário, a Secretaria atua como ___________ e a empresa como ___________.',
+                    options: [
+                        'Operador / Controlador',
+                        'Titular / Encarregado',
+                        'Controlador / Operador',
+                        'Encarregado / Controlador'
+                    ],
+                    answer: 2,
+                    explanation: 'Correto! Quem toma a decisão (Secretaria) é o Controlador. Quem executa as ordens (Empresa) é o Operador.'
+                },
+                {
+                    question: 'Durante o desenvolvimento de um novo portal, a equipe de TI decide que todas as opções de compartilhamento de dados virão desmarcadas por padrão. Essa prática é um exemplo direto de:',
+                    options: [
+                        'Privacy by Default (Privacidade por Padrão)',
+                        'Minimização de Dados',
+                        'Accountability (Responsabilização)',
+                        'Livre Acesso'
+                    ],
+                    answer: 0,
+                    explanation: 'Correto! Privacy by Default significa que a configuração mais privada é a padrão, exigindo ação do usuário para reduzir a privacidade.'
+                },
+                {
+                    question: 'Um cidadão revoga o consentimento para o tratamento de seus dados. No entanto, a equipe de TI verifica que esses dados são necessários para o cumprimento de uma obrigação legal. A equipe deve:',
+                    options: [
+                        'Apagar os dados imediatamente, pois a revogação é soberana.',
+                        'Manter os dados, mas apenas para a finalidade de cumprimento da obrigação legal, informando o titular.',
+                        'Manter os dados e continuar usando para todas as finalidades originais.',
+                        'Ignorar o pedido, pois o cidadão não pode revogar o consentimento.'
+                    ],
+                    answer: 1,
+                    explanation: 'Correto! A LGPD permite manter os dados se houver outra base legal válida (nesse caso, "obrigação legal") mesmo que o consentimento seja revogado.'
+                },
+                {
+                    question: 'Um analista identifica um vazamento de banco de dados com CPF e histórico de pagamentos, apresentando risco relevante aos titulares. A primeira ação que o Controlador deve tomar é:',
+                    options: [
+                        'Tentar negociar com os hackers.',
+                        'Formatar os servidores e restaurar o backup sem comunicar ninguém.',
+                        'Comunicar o incidente à ANPD e aos titulares afetados.',
+                        'Abrir uma investigação interna e demitir o responsável.'
+                    ],
+                    answer: 2,
+                    explanation: 'Correto! O Art. 48 da LGPD exige a comunicação à ANPD e aos titulares em caso de incidente com risco ou dano relevante.'
+                },
+                {
+                    question: 'A Lei nº 13.853/2019 foi um marco fundamental para a eficácia da LGPD no Brasil pois, principalmente:',
+                    options: [
+                        'Criou o conceito de "dado pessoal sensível".',
+                        'Estabeleceu os 10 princípios do tratamento de dados.',
+                        'Criou e estruturou a Autoridade Nacional de Proteção de Dados (ANPD).',
+                        'Definiu os direitos dos titulares, como a portabilidade.'
+                    ],
+                    answer: 2,
+                    explanation: 'Correto! A Lei 13.853/2019 foi a que efetivamente criou a ANPD, o órgão fiscalizador da lei, que havia sido vetado na versão original.'
+                }
+            ];
+
+            function createAccordionItem(title, content) {
+                return `
+                    <div class="accordion-item">
+                        <button class="accordion-button">
+                            <span>${title}</span>
+                            <span class="plus-icon transform transition-transform duration-200">+</span>
+                        </button>
+                        <div class="accordion-content hidden">
+                            <p>${content}</p>
+                        </div>
+                    </div>
+                `;
+            }
+
+            function showSection(targetId) {
+                if (quizChart) {
+                    quizChart.destroy();
+                    quizChart = null;
+                }
+                contentArea.innerHTML = sections[targetId];
+
+                navLinks.forEach(link => {
+                    link.classList.toggle('nav-link-active', link.dataset.target === targetId);
+                    link.classList.toggle('nav-link', link.dataset.target !== targetId);
+                });
+
+                if (targetId === 'conceitos-chave') initAccordion();
+                if (targetId === 'regras-de-tratamento') initSubTabs();
+                if (targetId === 'direitos-do-titular') initAccordion();
+                if (targetId === 'quiz') initQuiz();
+            }
+
+            function initAccordion() {
+                const searchBar = document.getElementById('search-bar');
+                const accordionItems = contentArea.querySelectorAll('.accordion-item');
+
+                accordionItems.forEach(item => {
+                    const button = item.querySelector('.accordion-button');
+                    const content = item.querySelector('.accordion-content');
+                    const icon = item.querySelector('.plus-icon');
+
+                    button.addEventListener('click', () => {
+                        const isHidden = content.classList.contains('hidden');
+                        content.classList.toggle('hidden', !isHidden);
+                        icon.textContent = isHidden ? '−' : '+';
+                        icon.classList.toggle('rotate-90', isHidden);
+                    });
+                });
+
+                if (searchBar) {
+                    searchBar.addEventListener('keyup', (e) => {
+                        const searchTerm = e.target.value.toLowerCase();
+                        accordionItems.forEach(item => {
+                            const title = item.querySelector('.accordion-button span').textContent.toLowerCase();
+                            const content = item.querySelector('.accordion-content p').textContent.toLowerCase();
+                            if (title.includes(searchTerm) || content.includes(searchTerm)) {
+                                item.style.display = 'block';
+                            } else {
+                                item.style.display = 'none';
+                            }
+                        });
+                    });
+                }
+            }
+
+            function initSubTabs() {
+                const subTabContainer = document.getElementById('sub-tabs');
+                const subContentContainer = document.getElementById('sub-content');
+                const subTabButtons = subTabContainer.querySelectorAll('.sub-tab-button');
+
+                function showSubSection(tabId) {
+                    subContentContainer.innerHTML = subSections[tabId];
+                    subTabButtons.forEach(btn => {
+                        btn.classList.toggle('nav-link-active', btn.dataset.tab === tabId);
+                        btn.classList.toggle('nav-link', btn.dataset.tab !== tabId);
+                    });
+                    initAccordion(); 
+                }
+
+                subTabContainer.addEventListener('click', e => {
+                    if (e.target.matches('.sub-tab-button')) {
+                        showSubSection(e.target.dataset.tab);
+                    }
+                });
+
+                showSubSection('principios');
+            }
+
+            function initQuiz() {
+                currentQuizData = {
+                    currentQuestion: 0,
+                    score: 0,
+                    selectedOption: null
+                };
+                renderQuizQuestion();
+            }
+
+            function renderQuizQuestion() {
+                const quizArea = document.getElementById('quiz-area');
+                if (!quizArea) return;
+
+                const q = quizData[currentQuizData.currentQuestion];
+                let optionsHtml = '';
+                q.options.forEach((option, index) => {
+                    optionsHtml += `
+                        <button class="quiz-option" data-index="${index}">
+                            <span class="font-bold mr-2">${String.fromCharCode(65 + index)}.</span> ${option}
+                        </button>
+                    `;
+                });
+
+                quizArea.innerHTML = `
+                    <div class="mb-6">
+                        <p class="text-lg font-medium text-gray-700">Questão ${currentQuizData.currentQuestion + 1} de ${quizData.length}</p>
+                        <h4 class="text-xl font-semibold my-2">${q.question}</h4>
+                    </div>
+                    <div class="space-y-3" id="quiz-options">
+                        ${optionsHtml}
+                    </div>
+                    <div id="quiz-feedback" class="mt-4 p-4 rounded-lg hidden"></div>
+                    <button id="check-answer-button" class="mt-6 bg-blue-600 text-white font-bold py-2 px-6 rounded-lg hover:bg-blue-700 transition-colors" disabled>
+                        Verificar
+                    </button>
+                `;
+
+                attachQuizListeners();
+            }
+
+            function attachQuizListeners() {
+                const optionsContainer = document.getElementById('quiz-options');
+                const checkButton = document.getElementById('check-answer-button');
+
+                optionsContainer.addEventListener('click', e => {
+                    const button = e.target.closest('.quiz-option');
+                    if (button) {
+                        optionsContainer.querySelectorAll('.quiz-option').forEach(btn => btn.classList.remove('selected'));
+                        button.classList.add('selected');
+                        currentQuizData.selectedOption = parseInt(button.dataset.index);
+                        checkButton.disabled = false;
+                    }
+                });
+
+                checkButton.addEventListener('click', checkQuizAnswer);
+            }
+
+            function checkQuizAnswer() {
+                const q = quizData[currentQuizData.currentQuestion];
+                const feedback = document.getElementById('quiz-feedback');
+                const checkButton = document.getElementById('check-answer-button');
+                const options = document.querySelectorAll('#quiz-options .quiz-option');
+
+                options.forEach(btn => btn.disabled = true);
+                checkButton.disabled = true;
+
+                const selectedBtn = options[currentQuizData.selectedOption];
+                const correctBtn = options[q.answer];
+
+                if (currentQuizData.selectedOption === q.answer) {
+                    currentQuizData.score++;
+                    selectedBtn.classList.add('correct');
+                    feedback.innerHTML = `<p class="font-semibold text-green-800">${q.explanation}</p>`;
+                    feedback.className = 'mt-4 p-4 rounded-lg bg-green-100';
+                } else {
+                    selectedBtn.classList.add('incorrect');
+                    correctBtn.classList.add('correct');
+                    feedback.innerHTML = `<p class="font-semibold text-red-800">${q.explanation}</p>`;
+                    feedback.className = 'mt-4 p-4 rounded-lg bg-red-100';
+                }
+
+                feedback.classList.remove('hidden');
+                checkButton.textContent = 'Próxima Questão';
+                checkButton.onclick = nextQuizQuestion;
+                checkButton.disabled = false;
+            }
+
+            function nextQuizQuestion() {
+                currentQuizData.currentQuestion++;
+                if (currentQuizData.currentQuestion < quizData.length) {
+                    renderQuizQuestion();
+                } else {
+                    showQuizScore();
+                }
+            }
+
+            function showQuizScore() {
+                document.getElementById('quiz-area').classList.add('hidden');
+                const scoreArea = document.getElementById('quiz-score-area');
+                scoreArea.classList.remove('hidden');
+                
+                const scoreText = document.getElementById('score-text');
+                const numCorrect = currentQuizData.score;
+                const numIncorrect = quizData.length - numCorrect;
+                scoreText.textContent = `${numCorrect} de ${quizData.length} corretas!`;
+
+                const ctx = document.getElementById('scoreChart').getContext('2d');
+                if (quizChart) {
+                    quizChart.destroy();
+                }
+                quizChart = new Chart(ctx, {
+                    type: 'doughnut',
+                    data: {
+                        labels: ['Corretas', 'Incorretas'],
+                        datasets: [{
+                            data: [numCorrect, numIncorrect],
+                            backgroundColor: [
+                                'rgba(16, 185, 129, 0.8)', // green
+                                'rgba(239, 68, 68, 0.8)'   // red
+                            ],
+                            borderColor: [
+                                'rgba(16, 185, 129, 1)',
+                                'rgba(239, 68, 68, 1)'
+                            ],
+                            borderWidth: 1
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: {
+                                position: 'bottom',
+                            },
+                            tooltip: {
+                                callbacks: {
+                                    label: function(context) {
+                                        return `${context.label}: ${context.raw}`;
+                                    }
+                                }
+                            }
+                        }
+                    }
+                });
+
+                document.getElementById('restart-quiz-button').onclick = initQuiz;
+            }
+
+            contentArea.addEventListener('click', e => {
+                if (e.target.matches('.accordion-button')) {
+                    const content = e.target.nextElementSibling;
+                    const icon = e.target.querySelector('.plus-icon');
+                    const isHidden = content.classList.contains('hidden');
+                    content.classList.toggle('hidden', !isHidden);
+                    if (icon) {
+                        icon.textContent = isHidden ? '−' : '+';
+                        icon.classList.toggle('rotate-90', isHidden);
+                    }
+                }
+            });
+
+            navLinks.forEach(link => {
+                link.addEventListener('click', (e) => {
+                    e.preventDefault();
+                    const targetId = e.currentTarget.dataset.target;
+                    showSection(targetId);
+                });
+            });
+
+            showSection('visao-geral');
+        });
+    </script>
+</body>
+</html>
